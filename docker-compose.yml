@@ -1,0 +1,69 @@
+services:
+  database:
+    image: 'mysql:latest'
+    container_name: database
+    restart: always
+    ports:
+      - '3306:3306'
+    networks:
+      - backend_net
+    environment:
+      MYSQL_DATABASE: itbkk
+      MYSQL_USER: ssi2
+      MYSQL_PASSWORD: ssi2@password
+      MYSQL_ROOT_PASSWORD: verysecret
+    volumes:
+      - ./database/data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./database/my.cnf:/etc/my.cnf
+
+  backend:
+    build: ./backend
+    container_name: backend
+    restart: always
+    networks:
+      - backend_net
+      - frontend_net
+    depends_on:
+      - database
+    environment:
+      - DB_HOST=database
+      - DB_PORT=3306
+      - DB_NAME=itbkk
+      - DB_USER=ssi2
+      - DB_PASS=ssi2@password
+      - DB_HOST_EXTERNAL=ip23ft.sit.kmutt.ac.th
+      - DB_PORT_EXTERNAL=3306
+      - DB_NAME_EXTERNAL=itbkk_shared
+      - DB_USER_EXTERNAL=authuser
+      - DB_PASS_EXTERNAL=VT4eTSRo
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/uploads:/home/app/uploads:rw
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    depends_on:
+      - backend
+    networks:
+      - frontend_net
+
+  proxy:
+    image: 'nginx:alpine'
+    container_name: proxy
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./proxy/proxy.conf:/etc/nginx/conf.d/proxy.conf
+      - ./proxy/ssl:/etc/nginx/ssl
+    depends_on:
+      - frontend
+    networks:
+      - frontend_net
+
+networks:
+  backend_net:
+  frontend_net:
